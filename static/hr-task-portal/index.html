@@ -1,0 +1,486 @@
+<!doctype html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>人事任务台</title>
+    <style>
+      :root {
+        --bg: #f5f7f9;
+        --surface: #ffffff;
+        --surface-soft: #edf4f1;
+        --text: #1f2a32;
+        --muted: #66737f;
+        --border: #dbe4e8;
+        --accent: #0e7c66;
+        --accent-strong: #075f4e;
+        --warning: #a16207;
+        --shadow: 0 16px 40px rgba(31, 42, 50, 0.1);
+        font-family: "Segoe UI", "Microsoft YaHei", Arial, sans-serif;
+      }
+
+      * {
+        box-sizing: border-box;
+      }
+
+      body {
+        margin: 0;
+        background: var(--bg);
+        color: var(--text);
+      }
+
+      button,
+      input,
+      textarea {
+        font: inherit;
+      }
+
+      button {
+        border: 0;
+        border-radius: 8px;
+        background: var(--accent);
+        color: #ffffff;
+        cursor: pointer;
+        font-weight: 700;
+        padding: 10px 14px;
+      }
+
+      button:hover {
+        background: var(--accent-strong);
+      }
+
+      header {
+        background: var(--surface);
+        border-bottom: 1px solid var(--border);
+        padding: 22px clamp(18px, 5vw, 56px);
+      }
+
+      header p,
+      h1,
+      h2,
+      h3 {
+        margin: 0;
+      }
+
+      header p {
+        color: var(--accent);
+        font-size: 12px;
+        font-weight: 800;
+        letter-spacing: 0;
+        text-transform: uppercase;
+      }
+
+      header h1 {
+        margin-top: 4px;
+        font-size: clamp(26px, 4vw, 42px);
+      }
+
+      main {
+        display: grid;
+        gap: 18px;
+        grid-template-columns: minmax(0, 1fr) 340px;
+        margin: 0 auto;
+        max-width: 1120px;
+        padding: 26px clamp(16px, 4vw, 32px) 96px;
+      }
+
+      section,
+      aside {
+        background: var(--surface);
+        border: 1px solid var(--border);
+        border-radius: 8px;
+        box-shadow: var(--shadow);
+        padding: 20px;
+      }
+
+      .toolbar,
+      .section-title,
+      .task-head {
+        align-items: center;
+        display: flex;
+        gap: 12px;
+        justify-content: space-between;
+      }
+
+      .toolbar {
+        margin-top: 18px;
+      }
+
+      .secondary {
+        background: #e8eef2;
+        color: var(--text);
+      }
+
+      .secondary:hover {
+        background: #dbe5ea;
+      }
+
+      .stats {
+        display: grid;
+        gap: 12px;
+        grid-template-columns: repeat(3, minmax(0, 1fr));
+        margin-bottom: 18px;
+      }
+
+      .stat {
+        background: var(--surface-soft);
+        border-radius: 8px;
+        padding: 14px;
+      }
+
+      .stat strong {
+        display: block;
+        font-size: 24px;
+      }
+
+      .stat span,
+      .muted {
+        color: var(--muted);
+      }
+
+      .task-list,
+      .notice-list {
+        display: grid;
+        gap: 12px;
+        margin-top: 14px;
+      }
+
+      .task {
+        border: 1px solid var(--border);
+        border-radius: 8px;
+        padding: 14px;
+      }
+
+      .task-head h3 {
+        font-size: 17px;
+      }
+
+      .badge {
+        background: var(--surface-soft);
+        border-radius: 999px;
+        color: var(--accent);
+        font-size: 12px;
+        font-weight: 800;
+        padding: 4px 8px;
+      }
+
+      .task p,
+      .notice p {
+        color: var(--muted);
+        line-height: 1.6;
+        margin: 8px 0 0;
+        text-wrap: pretty;
+      }
+
+      .notice {
+        background: #fbfcfd;
+        border: 1px solid var(--border);
+        border-radius: 8px;
+        padding: 12px;
+      }
+
+      form {
+        display: grid;
+        gap: 12px;
+        margin-top: 14px;
+      }
+
+      label {
+        color: var(--muted);
+        display: grid;
+        font-size: 14px;
+        font-weight: 700;
+        gap: 7px;
+      }
+
+      input,
+      textarea {
+        border: 1px solid var(--border);
+        border-radius: 8px;
+        color: var(--text);
+        min-height: 42px;
+        padding: 10px 12px;
+        width: 100%;
+      }
+
+      textarea {
+        min-height: 112px;
+        resize: vertical;
+      }
+
+      #agent-result {
+        background: var(--surface-soft);
+        border-radius: 8px;
+        color: #254d45;
+        line-height: 1.6;
+        margin-top: 14px;
+        padding: 12px;
+      }
+
+      @media (max-width: 820px) {
+        main,
+        .stats {
+          grid-template-columns: 1fr;
+        }
+
+        .toolbar,
+        .section-title {
+          align-items: stretch;
+          display: grid;
+        }
+      }
+    </style>
+  </head>
+  <body>
+    <header>
+      <p>HR Task Portal</p>
+      <h1>人事任务台</h1>
+      <div class="toolbar">
+        <span class="muted">本页模拟另一个内部网站，接收 8080 派发的人事专员任务。</span>
+        <div>
+          <button id="seed-task" type="button" class="secondary">新增演示待办</button>
+          <button id="clear-data" type="button" class="secondary">清空演示数据</button>
+        </div>
+      </div>
+    </header>
+
+    <main>
+      <section data-business-object-id="HR-PORTAL-2026">
+        <div class="section-title">
+          <div>
+            <p class="muted">员工跟进</p>
+            <h2>待办工作区</h2>
+          </div>
+          <span class="badge">已接入 hr-task-portal</span>
+        </div>
+
+        <div class="stats">
+          <div class="stat">
+            <strong id="open-count">0</strong>
+            <span>进行中</span>
+          </div>
+          <div class="stat">
+            <strong id="done-count">0</strong>
+            <span>已完成</span>
+          </div>
+          <div class="stat">
+            <strong id="notice-count">0</strong>
+            <span>公告</span>
+          </div>
+        </div>
+
+        <div id="task-list" class="task-list"></div>
+        <div id="agent-result">等待 8080 老板调度台派发任务。</div>
+      </section>
+
+      <aside>
+        <h2>本地新建待办</h2>
+        <form id="manual-task-form">
+          <label>
+            员工姓名
+            <input id="employee-name" name="employee_name" value="李雷">
+          </label>
+          <label>
+            待办标题
+            <input id="task-title" name="task_title" value="跟进资料包">
+          </label>
+          <label>
+            资料摘要
+            <textarea id="source-material" name="source_material">等待上游资料源专员交接。</textarea>
+          </label>
+          <button type="submit">本地创建</button>
+        </form>
+
+        <h2 style="margin-top: 22px;">公告</h2>
+        <div id="notice-list" class="notice-list"></div>
+      </aside>
+    </main>
+
+    <script>
+      (function () {
+        const storageKey = "hr-task-portal-state-v1";
+        const defaultState = {
+          tasks: [
+            {
+              id: "HR-TASK-1001",
+              employee_name: "王芳",
+              task_title: "确认入职材料",
+              source_material: "系统初始化演示待办。",
+              status: "open",
+              created_at: new Date().toISOString()
+            }
+          ],
+          notices: [
+            {
+              id: "HR-NOTICE-1",
+              notice_title: "本周入职材料截止提醒",
+              notice_body: "请在周五前补齐本周新员工材料。",
+              created_at: new Date().toISOString()
+            }
+          ]
+        };
+
+        function loadState() {
+          try {
+            return JSON.parse(localStorage.getItem(storageKey)) || defaultState;
+          } catch {
+            return defaultState;
+          }
+        }
+
+        let state = loadState();
+
+        function saveState() {
+          localStorage.setItem(storageKey, JSON.stringify(state));
+        }
+
+        function render() {
+          const openTasks = state.tasks.filter((task) => task.status !== "done");
+          const doneTasks = state.tasks.filter((task) => task.status === "done");
+          document.querySelector("#open-count").textContent = openTasks.length;
+          document.querySelector("#done-count").textContent = doneTasks.length;
+          document.querySelector("#notice-count").textContent = state.notices.length;
+
+          const taskList = document.querySelector("#task-list");
+          if (state.tasks.length === 0) {
+            taskList.innerHTML = '<div class="task"><p>暂无人事待办。</p></div>';
+          } else {
+            taskList.innerHTML = state.tasks.map((task) => `
+              <article class="task">
+                <div class="task-head">
+                  <h3>${escapeHtml(task.task_title)}</h3>
+                  <span class="badge">${task.status === "done" ? "已完成" : "进行中"}</span>
+                </div>
+                <p>员工：${escapeHtml(task.employee_name)} / 编号：${escapeHtml(task.id)}</p>
+                <p>${escapeHtml(task.source_material || "无资料摘要")}</p>
+              </article>
+            `).join("");
+          }
+
+          const noticeList = document.querySelector("#notice-list");
+          if (state.notices.length === 0) {
+            noticeList.innerHTML = '<div class="notice"><p>暂无公告。</p></div>';
+          } else {
+            noticeList.innerHTML = state.notices.map((notice) => `
+              <article class="notice">
+                <strong>${escapeHtml(notice.notice_title)}</strong>
+                <p>${escapeHtml(notice.notice_body)}</p>
+              </article>
+            `).join("");
+          }
+        }
+
+        function escapeHtml(value) {
+          return String(value || "")
+            .replaceAll("&", "&amp;")
+            .replaceAll("<", "&lt;")
+            .replaceAll(">", "&gt;")
+            .replaceAll('"', "&quot;")
+            .replaceAll("'", "&#039;");
+        }
+
+        function setResult(message) {
+          document.querySelector("#agent-result").textContent = message;
+        }
+
+        function createTask(inputs) {
+          const employeeName = String(inputs.employee_name || "待分配员工").trim();
+          const taskTitle = String(inputs.task_title || "跟进上游资料").trim();
+          const sourceMaterial = String(inputs.source_material || "无资料摘要").trim();
+          const task = {
+            id: `HR-TASK-${Date.now()}`,
+            employee_name: employeeName,
+            task_title: taskTitle,
+            source_material: sourceMaterial,
+            status: "open",
+            created_at: new Date().toISOString()
+          };
+          state = {
+            ...state,
+            tasks: [task, ...state.tasks]
+          };
+          saveState();
+          render();
+          const message = `已为 ${employeeName} 创建人事待办《${taskTitle}》。`;
+          setResult(message);
+          return {
+            status: "ok",
+            message,
+            task_id: task.id,
+            employee_name: employeeName,
+            task_title: taskTitle
+          };
+        }
+
+        function publishNotice(inputs) {
+          const notice = {
+            id: `HR-NOTICE-${Date.now()}`,
+            notice_title: String(inputs.notice_title || "人事通知").trim(),
+            notice_body: String(inputs.notice_body || "").trim(),
+            created_at: new Date().toISOString()
+          };
+          state = {
+            ...state,
+            notices: [notice, ...state.notices]
+          };
+          saveState();
+          render();
+          const message = `已发布公告《${notice.notice_title}》。`;
+          setResult(message);
+          return {status: "ok", message, notice_id: notice.id};
+        }
+
+        function markLatestTaskDone() {
+          const task = state.tasks.find((item) => item.status !== "done");
+          if (!task) {
+            return {status: "needs_input", message: "没有可完成的人事待办。"};
+          }
+          task.status = "done";
+          saveState();
+          render();
+          const message = `已完成最近待办《${task.task_title}》。`;
+          setResult(message);
+          return {status: "ok", message, task_id: task.id};
+        }
+
+        document.querySelector("#manual-task-form").addEventListener("submit", (event) => {
+          event.preventDefault();
+          createTask({
+            employee_name: document.querySelector("#employee-name").value,
+            task_title: document.querySelector("#task-title").value,
+            source_material: document.querySelector("#source-material").value
+          });
+        });
+
+        document.querySelector("#seed-task").addEventListener("click", () => {
+          createTask({
+            employee_name: "赵敏",
+            task_title: "预约入职沟通",
+            source_material: "手动新增的演示待办。"
+          });
+        });
+
+        document.querySelector("#clear-data").addEventListener("click", () => {
+          state = {tasks: [], notices: []};
+          saveState();
+          render();
+          setResult("已清空本地演示数据。");
+        });
+
+        window.HRTaskPortalApp = {
+          getState() {
+            return JSON.parse(JSON.stringify(state));
+          },
+          createTask,
+          publishNotice,
+          markLatestTaskDone,
+          setResult
+        };
+
+        render();
+      })();
+    </script>
+    <script src="http://127.0.0.1:8080/sdk/agent-sdk.js"></script>
+    <script src="http://127.0.0.1:8080/targets/hr-task-portal-adapter.js"></script>
+  </body>
+</html>

@@ -1,0 +1,98 @@
+{
+  "site_id": "expense-system",
+  "name": "报销系统助手",
+  "base_urls": [
+    "http://127.0.0.1:8080",
+    "https://expense.company.com"
+  ],
+  "owner": "财务系统组",
+  "status": "disabled",
+  "description": "帮助员工在手机端查询、填写和提交报销流程。",
+  "version": "0.1.0",
+  "capabilities": [
+    "查询报销状态",
+    "填写报销表单",
+    "提交报销单前确认"
+  ],
+  "actions": [
+    {
+      "action_id": "query_expense_status",
+      "page_match": "/",
+      "description": "查询报销状态",
+      "inputs": [],
+      "executor": {
+        "type": "function",
+        "target": "ExpenseDemo.queryStatus",
+        "operation": "call"
+      },
+      "risk_level": "low",
+      "requires_confirm": false,
+      "permission": "expense.read",
+      "examples": [
+        "查报销",
+        "查询状态",
+        "本月报销状态"
+      ]
+    },
+    {
+      "action_id": "fill_expense_form",
+      "page_match": "/",
+      "description": "填写报销表单",
+      "inputs": [
+        {
+          "name": "amount",
+          "type": "number",
+          "required": true
+        },
+        {
+          "name": "category",
+          "type": "string",
+          "required": false
+        }
+      ],
+      "executor": {
+        "type": "function",
+        "target": "ExpenseDemo.fillForm",
+        "operation": "call"
+      },
+      "risk_level": "medium",
+      "requires_confirm": false,
+      "permission": "expense.edit",
+      "examples": [
+        "填写报销",
+        "填 1200 元差旅",
+        "帮我录入报销"
+      ]
+    },
+    {
+      "action_id": "submit_expense",
+      "page_match": "/",
+      "description": "提交报销单",
+      "inputs": [
+        {
+          "name": "amount",
+          "type": "number",
+          "required": true
+        },
+        {
+          "name": "category",
+          "type": "string",
+          "required": false
+        }
+      ],
+      "executor": {
+        "type": "selector",
+        "target": "#submit-button",
+        "operation": "click"
+      },
+      "risk_level": "high",
+      "requires_confirm": true,
+      "permission": "expense.submit",
+      "examples": [
+        "提交报销",
+        "提交这张报销单",
+        "确认提交"
+      ]
+    }
+  ]
+}

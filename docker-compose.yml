@@ -1,0 +1,74 @@
+# Agent Dispatch Center 单机生产编排。
+# 用法：复制 .env.example 为 .env 并填好密钥后执行 `docker compose up -d --build`。
+services:
+  app:
+    build:
+      context: .
+    image: agent-dispatch-center:latest
+    restart: unless-stopped
+    ports:
+      - "${PORT:-8000}:8000"
+    environment:
+      NODE_ENV: production
+      PORT: "8000"
+      SQLITE_DB_PATH: ./data/app.db
+      UPLOAD_DIR: ./uploads
+      # 以下三项为生产必填，缺失时容器内服务会拒绝启动。
+      DB_ENCRYPTION_KEY: ${DB_ENCRYPTION_KEY:?请在 .env 设置 DB_ENCRYPTION_KEY}
+      AUTH_JWT_SECRET: ${AUTH_JWT_SECRET:?请在 .env 设置 AUTH_JWT_SECRET}
+      ADMIN_DEFAULT_PASSWORD: ${ADMIN_DEFAULT_PASSWORD:?请在 .env 设置 ADMIN_DEFAULT_PASSWORD}
+      AUTH_TOKEN_TTL_HOURS: ${AUTH_TOKEN_TTL_HOURS:-12}
+      # 可选：把受管 PostgreSQL 自动注册为数据源（连到下方 postgres 服务）。
+      FILL_AGENT_DATABASE_URL: ${FILL_AGENT_DATABASE_URL:-postgresql://${POSTGRES_USER:-postgres}:${POSTGRES_PASSWORD}@postgres:5432/${POSTGRES_DB:-aagent_center}}
+      FILL_AGENT_DATABASE_NAME: ${FILL_AGENT_DATABASE_NAME:-受管 PostgreSQL 数据源}
+      DB_POOL_SIZE: ${DB_POOL_SIZE:-10}
+      DB_TIMEOUT_SECONDS: ${DB_TIMEOUT_SECONDS:-30}
+    volumes:
+      - app-data:/app/server/data
+      - app-uploads:/app/server/uploads
+    depends_on:
+      postgres:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD", "node", "-e", "fetch('http://127.0.0.1:8000/health').then(r=>process.exit(r.ok?0:1)).catch(()=>process.exit(1))"]
+      interval: 30s
+      timeout: 5s
+      retries: 5
+      start_period: 20s
+
+  postgres:
+    image: postgres:16-alpine
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: ${POSTGRES_USER:-postgres}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?请在 .env 设置 POSTGRES_PASSWORD}
+      POSTGRES_DB: ${POSTGRES_DB:-aagent_center}
+    volumes:
+      - pg-data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U ${POSTGRES_USER:-postgres} -d ${POSTGRES_DB:-aagent_center}"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+
+  # SQLite 元数据定时备份：在线 .backup + gzip + 按数量轮转，落到宿主机 ./backups。
+  backup:
+    image: alpine:3.20
+    restart: unless-stopped
+    environment:
+      DB_PATH: /data/app.db
+      BACKUP_DIR: /backups
+      BACKUP_INTERVAL_SECONDS: ${BACKUP_INTERVAL_SECONDS:-86400}
+      BACKUP_KEEP: ${BACKUP_KEEP:-7}
+    volumes:
+      - app-data:/data
+      - ./backups:/backups
+      - ./scripts/backup-sqlite.sh:/backup/backup-sqlite.sh:ro
+    entrypoint: ["/bin/sh", "/backup/backup-sqlite.sh"]
+    depends_on:
+      - app
+
+volumes:
+  app-data:
+  app-uploads:
+  pg-data:

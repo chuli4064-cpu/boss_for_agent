@@ -1,0 +1,4 @@
+interface:
+  display_name: "Embed Site Agent"
+  short_description: "Scaffold and validate mobile internal-site agent integrations."
+  default_prompt: "Help me connect an internal website to the mobile site agent platform."

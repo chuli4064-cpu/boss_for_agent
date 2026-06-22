@@ -1,0 +1,176 @@
+<!doctype html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>内部网站智能体平台</title>
+    <link rel="stylesheet" href="/styles.css">
+  </head>
+  <body>
+    <header class="topbar">
+      <div>
+        <p class="section-label">内部网站智能体平台</p>
+        <h1>移动端网站智能体社区</h1>
+      </div>
+      <nav aria-label="主导航">
+        <a href="#community">社区</a>
+        <a href="#control-console">控制台</a>
+        <a href="#demo-site">样板网站</a>
+        <a href="#audit-log">审计</a>
+      </nav>
+    </header>
+
+    <main>
+      <section id="community" class="section-band">
+        <div class="section-heading">
+          <div>
+            <p class="section-label">Agent Community</p>
+            <h2>已接入智能体</h2>
+          </div>
+          <button id="refresh-sites" type="button">刷新</button>
+        </div>
+        <div id="site-list" class="site-grid" aria-live="polite"></div>
+        <form id="register-site-form" class="register-form">
+          <h3>注册新网站智能体</h3>
+          <div class="register-grid">
+            <label>
+              网站标识
+              <input name="site_id" required placeholder="hr-portal">
+            </label>
+            <label>
+              名称
+              <input name="name" required placeholder="人事系统助手">
+            </label>
+            <label>
+              内部地址
+              <input name="base_url" required placeholder="https://hr.company.com">
+            </label>
+            <label>
+              负责人
+              <input name="owner" required placeholder="人事系统组">
+            </label>
+          </div>
+          <label>
+            能力说明
+            <input name="description" placeholder="帮助员工在手机端操作人事流程">
+          </label>
+          <button type="submit">注册为停用状态</button>
+          <p id="register-result" class="form-result" aria-live="polite"></p>
+        </form>
+      </section>
+
+      <section id="control-console" class="section-band">
+        <div class="section-heading">
+          <div>
+            <p class="section-label">Agent Control</p>
+            <h2>网站专员控制台</h2>
+          </div>
+          <button id="refresh-instances" type="button">刷新实例</button>
+        </div>
+
+        <div class="control-grid">
+          <form id="launch-agent-form" class="control-panel">
+            <h3>启动网站专员</h3>
+            <label>
+              选择网站
+              <select id="agent-site-select" name="site_id"></select>
+            </label>
+            <label>
+              操作人
+              <input name="operator" value="demo-user">
+            </label>
+            <label>
+              当前页面
+              <input name="current_page" value="/">
+            </label>
+            <button type="submit">启动专员</button>
+          </form>
+
+          <form id="dispatch-task-form" class="control-panel">
+            <h3>指派任务</h3>
+            <label>
+              当前实例
+              <input id="active-instance" readonly placeholder="先启动或选择一个专员">
+            </label>
+            <label>
+              任务目标
+              <textarea name="objective" rows="4" placeholder="例如：帮我提交这张报销单"></textarea>
+            </label>
+            <label>
+              当前用户权限
+              <input name="permissions" value="expense.read,expense.edit,expense.submit">
+            </label>
+            <button type="submit">派发任务</button>
+            <p id="control-result" class="form-result" aria-live="polite"></p>
+          </form>
+        </div>
+
+        <div class="control-grid">
+          <div class="control-panel">
+            <h3>运行中的专员</h3>
+            <div id="instance-list" class="instance-list"></div>
+          </div>
+          <div class="control-panel">
+            <h3>任务运行记录</h3>
+            <div id="run-list" class="run-list"></div>
+          </div>
+        </div>
+      </section>
+
+      <section id="demo-site" class="workspace">
+        <div class="demo-panel">
+          <div class="section-heading compact">
+            <div>
+              <p class="section-label">样板内部网站</p>
+              <h2>报销系统</h2>
+            </div>
+            <span class="status-dot">已接入</span>
+          </div>
+
+          <form id="expense-form" data-business-object-id="EXP-2026-0614">
+            <label>
+              报销金额
+              <input id="amount" name="amount" type="number" min="0" step="0.01" value="1200">
+            </label>
+            <label>
+              报销类型
+              <select id="category" name="category">
+                <option value="差旅">差旅</option>
+                <option value="办公">办公</option>
+                <option value="培训">培训</option>
+              </select>
+            </label>
+            <label>
+              发票编号
+              <input id="invoice" name="invoice" type="text" value="INV-0601">
+            </label>
+            <button id="submit-button" type="button">提交报销单</button>
+          </form>
+
+          <div class="result-panel" id="expense-result">
+            当前状态：草稿。可以试着对右下角助手说“帮我提交这张报销单”。
+          </div>
+        </div>
+
+        <aside class="capability-panel">
+          <h3>动作清单</h3>
+          <ul id="action-list"></ul>
+        </aside>
+      </section>
+
+      <section id="audit-log" class="section-band">
+        <div class="section-heading">
+          <div>
+            <p class="section-label">Audit</p>
+            <h2>最近执行日志</h2>
+          </div>
+          <button id="refresh-audit" type="button">刷新日志</button>
+        </div>
+        <div id="audit-list" class="audit-list"></div>
+      </section>
+    </main>
+
+    <script src="/sdk/agent-sdk.js"></script>
+    <script src="/app.js"></script>
+  </body>
+</html>

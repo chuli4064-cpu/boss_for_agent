@@ -1,0 +1,1689 @@
+<!doctype html>
+<html lang="zh-CN" data-console-version="v4">
+  <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>8000 Agent 员工调度台 v4</title>
+    <style>
+      :root {
+        --page: #f3f5f7;
+        --ink: #17212b;
+        --muted: #647282;
+        --subtle: #8a97a6;
+        --line: #d9e1e8;
+        --line-strong: #c3ced8;
+        --paper: #ffffff;
+        --paper-soft: #f8fafb;
+        --teal: #0f766e;
+        --teal-dark: #0b5f59;
+        --teal-soft: #e2f4f1;
+        --blue: #2563eb;
+        --blue-soft: #eaf1ff;
+        --green: #15803d;
+        --green-soft: #e9f8ee;
+        --amber: #a16207;
+        --amber-soft: #fff6d8;
+        --red: #b42318;
+        --red-soft: #fff0ed;
+        --violet: #6d28d9;
+        --violet-soft: #f1eafe;
+        --shadow: 0 18px 46px rgba(23, 33, 43, 0.08);
+        --radius: 8px;
+        font-family: "Segoe UI", "Microsoft YaHei", Arial, sans-serif;
+      }
+
+      * {
+        box-sizing: border-box;
+      }
+
+      body {
+        margin: 0;
+        min-height: 100vh;
+        background:
+          linear-gradient(180deg, #eaf0f3 0, #f3f5f7 320px),
+          var(--page);
+        color: var(--ink);
+      }
+
+      button,
+      input,
+      textarea {
+        font: inherit;
+      }
+
+      button {
+        min-height: 38px;
+        border: 1px solid transparent;
+        border-radius: var(--radius);
+        background: var(--teal);
+        color: #ffffff;
+        cursor: pointer;
+        font-weight: 800;
+        padding: 9px 13px;
+        transition: background 0.16s ease, border-color 0.16s ease, color 0.16s ease, transform 0.16s ease;
+      }
+
+      button:hover {
+        background: var(--teal-dark);
+      }
+
+      button:active {
+        transform: translateY(1px);
+      }
+
+      button:disabled {
+        cursor: not-allowed;
+        opacity: 0.58;
+        transform: none;
+      }
+
+      input,
+      textarea {
+        width: 100%;
+        border: 1px solid var(--line);
+        border-radius: var(--radius);
+        background: #ffffff;
+        color: var(--ink);
+        outline: none;
+        padding: 11px 12px;
+      }
+
+      textarea {
+        min-height: 118px;
+        resize: vertical;
+        line-height: 1.62;
+      }
+
+      input:focus,
+      textarea:focus {
+        border-color: var(--teal);
+        box-shadow: 0 0 0 3px rgba(15, 118, 110, 0.12);
+      }
+
+      h1,
+      h2,
+      h3,
+      p {
+        margin: 0;
+      }
+
+      h1 {
+        font-size: clamp(24px, 3vw, 34px);
+        line-height: 1.14;
+      }
+
+      h2 {
+        font-size: 18px;
+        line-height: 1.3;
+      }
+
+      h3 {
+        font-size: 15px;
+        line-height: 1.35;
+      }
+
+      .shell {
+        width: min(1480px, 100%);
+        margin: 0 auto;
+        padding: 22px clamp(14px, 3vw, 34px) 34px;
+      }
+
+      .topbar {
+        display: grid;
+        grid-template-columns: minmax(0, 1fr) auto;
+        gap: 16px;
+        align-items: center;
+        margin-bottom: 16px;
+      }
+
+      .brand {
+        display: flex;
+        min-width: 0;
+        gap: 13px;
+        align-items: center;
+      }
+
+      .brand-mark {
+        display: grid;
+        width: 44px;
+        height: 44px;
+        flex: 0 0 auto;
+        place-items: center;
+        border-radius: var(--radius);
+        background: var(--ink);
+        color: #ffffff;
+        font-weight: 900;
+      }
+
+      .eyebrow,
+      .label,
+      .meta-label {
+        color: var(--muted);
+        font-size: 12px;
+        font-weight: 850;
+        letter-spacing: 0;
+      }
+
+      .subtitle {
+        margin-top: 6px;
+        color: var(--muted);
+        font-size: 14px;
+        line-height: 1.55;
+      }
+
+      .system-state {
+        display: grid;
+        grid-template-columns: auto minmax(0, 1fr);
+        gap: 10px;
+        align-items: center;
+        min-width: 292px;
+        border: 1px solid var(--line);
+        border-radius: var(--radius);
+        background: rgba(255, 255, 255, 0.86);
+        box-shadow: 0 10px 24px rgba(23, 33, 43, 0.06);
+        padding: 11px 13px;
+      }
+
+      .state-dot {
+        width: 10px;
+        height: 10px;
+        border-radius: 999px;
+        background: var(--subtle);
+      }
+
+      .state-title {
+        font-size: 13px;
+        font-weight: 900;
+      }
+
+      .state-detail {
+        margin-top: 2px;
+        color: var(--muted);
+        font-size: 12px;
+        line-height: 1.35;
+      }
+
+      .state-planning .state-dot,
+      .state-running .state-dot {
+        background: var(--blue);
+      }
+
+      .state-ready .state-dot {
+        background: var(--amber);
+      }
+
+      .state-completed .state-dot {
+        background: var(--green);
+      }
+
+      .state-error .state-dot {
+        background: var(--red);
+      }
+
+      .composer {
+        display: grid;
+        grid-template-columns: minmax(0, 1fr) minmax(260px, 0.42fr);
+        gap: 14px;
+        align-items: stretch;
+        margin-bottom: 14px;
+      }
+
+      .panel {
+        border: 1px solid var(--line);
+        border-radius: var(--radius);
+        background: var(--paper);
+        box-shadow: var(--shadow);
+      }
+
+      .panel-head {
+        display: flex;
+        gap: 12px;
+        align-items: flex-start;
+        justify-content: space-between;
+        border-bottom: 1px solid var(--line);
+        padding: 15px 16px;
+      }
+
+      .panel-body {
+        padding: 16px;
+      }
+
+      .command-panel {
+        display: grid;
+        gap: 12px;
+      }
+
+      .command-actions,
+      .inline-actions {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 9px;
+        align-items: center;
+      }
+
+      .secondary {
+        border-color: var(--line);
+        background: #eef3f5;
+        color: var(--ink);
+      }
+
+      .secondary:hover {
+        border-color: var(--line-strong);
+        background: #e2ebef;
+      }
+
+      .ghost {
+        border-color: var(--line);
+        background: #ffffff;
+        color: var(--ink);
+      }
+
+      .ghost:hover {
+        border-color: var(--teal);
+        background: var(--teal-soft);
+        color: var(--teal-dark);
+      }
+
+      .danger-lite {
+        border-color: #f0b8b1;
+        background: var(--red-soft);
+        color: var(--red);
+      }
+
+      .danger-lite:hover {
+        border-color: #e18f84;
+        background: #ffe2dd;
+        color: var(--red);
+      }
+
+      .command-pills {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 8px;
+      }
+
+      .pill-button {
+        min-height: 32px;
+        border-color: var(--line);
+        background: var(--paper-soft);
+        color: var(--ink);
+        font-size: 12px;
+        padding: 6px 10px;
+      }
+
+      .pill-button:hover {
+        border-color: var(--teal);
+        background: var(--teal-soft);
+        color: var(--teal-dark);
+      }
+
+      .summary-board {
+        display: grid;
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+        gap: 10px;
+      }
+
+      .metric {
+        border: 1px solid var(--line);
+        border-radius: var(--radius);
+        background: var(--paper-soft);
+        padding: 12px;
+      }
+
+      .metric strong {
+        display: block;
+        margin-top: 5px;
+        font-size: 23px;
+      }
+
+      .metric-wide {
+        grid-column: span 2;
+        background: var(--teal-soft);
+        border-color: #b8e4dc;
+      }
+
+      .workspace {
+        display: grid;
+        grid-template-columns: minmax(0, 1.22fr) minmax(340px, 0.78fr);
+        gap: 14px;
+        align-items: start;
+      }
+
+      .main-flow {
+        display: grid;
+        gap: 14px;
+      }
+
+      .side-flow {
+        display: grid;
+        gap: 14px;
+        position: sticky;
+        top: 16px;
+      }
+
+      .employee-strip {
+        display: grid;
+        grid-template-columns: repeat(auto-fit, minmax(255px, 1fr));
+        gap: 10px;
+      }
+
+      .employee-card {
+        display: grid;
+        gap: 10px;
+        min-height: 178px;
+        border: 1px solid var(--line);
+        border-radius: var(--radius);
+        background: var(--paper);
+        padding: 14px;
+        text-align: left;
+        color: var(--ink);
+        box-shadow: none;
+      }
+
+      .employee-card:hover,
+      .employee-card.active {
+        border-color: var(--teal);
+        background: #fbfffe;
+      }
+
+      .employee-card.active {
+        box-shadow: inset 0 0 0 2px rgba(15, 118, 110, 0.16);
+      }
+
+      .employee-top {
+        display: flex;
+        gap: 10px;
+        align-items: center;
+        justify-content: space-between;
+      }
+
+      .avatar {
+        display: grid;
+        width: 38px;
+        height: 38px;
+        flex: 0 0 auto;
+        place-items: center;
+        border-radius: var(--radius);
+        background: var(--teal-soft);
+        color: var(--teal-dark);
+        font-weight: 900;
+      }
+
+      .employee-name {
+        display: flex;
+        gap: 10px;
+        align-items: center;
+        min-width: 0;
+      }
+
+      .employee-copy {
+        min-width: 0;
+      }
+
+      .employee-desc {
+        color: var(--muted);
+        font-size: 13px;
+        line-height: 1.55;
+      }
+
+      .employee-actions {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 6px;
+      }
+
+      .tag {
+        display: inline-flex;
+        align-items: center;
+        min-height: 24px;
+        border: 1px solid var(--line);
+        border-radius: 999px;
+        background: var(--paper-soft);
+        color: var(--muted);
+        font-size: 12px;
+        font-weight: 850;
+        padding: 3px 8px;
+        white-space: nowrap;
+      }
+
+      .tag-green {
+        border-color: #bde7cd;
+        background: var(--green-soft);
+        color: var(--green);
+      }
+
+      .tag-blue {
+        border-color: #c7d8ff;
+        background: var(--blue-soft);
+        color: var(--blue);
+      }
+
+      .tag-amber {
+        border-color: #ecd58c;
+        background: var(--amber-soft);
+        color: var(--amber);
+      }
+
+      .tag-red {
+        border-color: #f0b8b1;
+        background: var(--red-soft);
+        color: var(--red);
+      }
+
+      .tag-violet {
+        border-color: #dcc9fb;
+        background: var(--violet-soft);
+        color: var(--violet);
+      }
+
+      .agent-detail-grid {
+        display: grid;
+        grid-template-columns: minmax(240px, 0.82fr) minmax(0, 1.18fr);
+        gap: 14px;
+      }
+
+      .agent-profile {
+        display: grid;
+        gap: 12px;
+        border: 1px solid var(--line);
+        border-radius: var(--radius);
+        background: var(--paper-soft);
+        padding: 14px;
+      }
+
+      .profile-line {
+        display: grid;
+        gap: 4px;
+      }
+
+      .profile-line strong {
+        font-size: 13px;
+      }
+
+      .profile-line span {
+        color: var(--muted);
+        font-size: 13px;
+        line-height: 1.45;
+      }
+
+      .operation-grid {
+        display: grid;
+        grid-template-columns: repeat(auto-fit, minmax(210px, 1fr));
+        gap: 10px;
+      }
+
+      .operation-card {
+        display: grid;
+        gap: 9px;
+        border: 1px solid var(--line);
+        border-radius: var(--radius);
+        background: #ffffff;
+        padding: 13px;
+      }
+
+      .operation-card:hover {
+        border-color: var(--teal);
+      }
+
+      .operation-title {
+        display: flex;
+        gap: 8px;
+        align-items: center;
+        justify-content: space-between;
+      }
+
+      .operation-desc {
+        min-height: 40px;
+        color: var(--muted);
+        font-size: 13px;
+        line-height: 1.5;
+      }
+
+      .operation-card button {
+        width: fit-content;
+        min-height: 34px;
+        font-size: 12px;
+        padding: 7px 10px;
+      }
+
+      .plan-board,
+      .result-board,
+      .message-board,
+      .timeline {
+        display: grid;
+        gap: 10px;
+      }
+
+      .plan-card,
+      .result-card,
+      .message-card,
+      .timeline-card {
+        border: 1px solid var(--line);
+        border-radius: var(--radius);
+        background: #ffffff;
+        padding: 13px;
+      }
+
+      .plan-card {
+        display: grid;
+        gap: 10px;
+      }
+
+      .plan-head,
+      .result-head {
+        display: grid;
+        grid-template-columns: auto minmax(0, 1fr) auto;
+        gap: 10px;
+        align-items: center;
+      }
+
+      .step {
+        display: grid;
+        width: 34px;
+        height: 34px;
+        place-items: center;
+        border-radius: var(--radius);
+        background: var(--teal-soft);
+        color: var(--teal-dark);
+        font-size: 13px;
+        font-weight: 950;
+      }
+
+      .plan-desc,
+      .result-desc,
+      .message-content,
+      .timeline-detail {
+        color: var(--muted);
+        font-size: 13px;
+        line-height: 1.55;
+      }
+
+      .plan-steps {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 6px;
+      }
+
+      .empty {
+        border: 1px dashed var(--line-strong);
+        border-radius: var(--radius);
+        background: var(--paper-soft);
+        color: var(--muted);
+        line-height: 1.65;
+        padding: 16px;
+      }
+
+      .timeline {
+        margin: 0;
+        padding: 0;
+        list-style: none;
+      }
+
+      .timeline-card {
+        display: grid;
+        grid-template-columns: auto minmax(0, 1fr);
+        gap: 10px;
+      }
+
+      .timeline-index {
+        display: grid;
+        width: 29px;
+        height: 29px;
+        place-items: center;
+        border-radius: var(--radius);
+        background: var(--paper-soft);
+        color: var(--muted);
+        font-size: 12px;
+        font-weight: 900;
+      }
+
+      .timeline-card.success .timeline-index {
+        background: var(--green-soft);
+        color: var(--green);
+      }
+
+      .timeline-card.running .timeline-index {
+        background: var(--blue-soft);
+        color: var(--blue);
+      }
+
+      .timeline-card.error .timeline-index {
+        background: var(--red-soft);
+        color: var(--red);
+      }
+
+      .timeline-title {
+        font-weight: 900;
+      }
+
+      .timeline-meta {
+        margin-top: 7px;
+        color: var(--subtle);
+        font-size: 12px;
+      }
+
+      .message-route {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 7px;
+        align-items: center;
+        margin-bottom: 8px;
+      }
+
+      .debug {
+        border-top: 1px solid var(--line);
+        margin-top: 12px;
+        padding-top: 12px;
+      }
+
+      .debug summary {
+        cursor: pointer;
+        font-weight: 900;
+      }
+
+      pre {
+        max-height: 300px;
+        overflow: auto;
+        border: 1px solid var(--line);
+        border-radius: var(--radius);
+        background: #101827;
+        color: #e5e7eb;
+        font-size: 12px;
+        line-height: 1.55;
+        margin: 10px 0 0;
+        padding: 12px;
+        white-space: pre-wrap;
+      }
+
+      .settings-grid {
+        display: grid;
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+        gap: 10px;
+      }
+
+      .field {
+        display: grid;
+        gap: 7px;
+      }
+
+      .settings {
+        margin-top: 12px;
+        border-top: 1px solid var(--line);
+        padding-top: 12px;
+      }
+
+      .settings summary {
+        cursor: pointer;
+        font-weight: 900;
+      }
+
+      .settings-body {
+        margin-top: 12px;
+      }
+
+      @media (max-width: 1080px) {
+        .composer,
+        .workspace,
+        .agent-detail-grid {
+          grid-template-columns: 1fr;
+        }
+
+        .side-flow {
+          position: static;
+        }
+      }
+
+      @media (max-width: 720px) {
+        .shell {
+          padding: 14px 11px 28px;
+        }
+
+        .topbar,
+        .summary-board,
+        .settings-grid,
+        .plan-head,
+        .result-head {
+          grid-template-columns: 1fr;
+        }
+
+        .metric-wide {
+          grid-column: auto;
+        }
+
+        .system-state {
+          min-width: 0;
+        }
+
+        .command-actions button,
+        .inline-actions button {
+          flex: 1 1 138px;
+        }
+      }
+    </style>
+  </head>
+  <body>
+    <div class="shell">
+      <header class="topbar">
+        <div class="brand">
+          <div class="brand-mark">AG</div>
+          <div>
+            <div class="eyebrow">Agent 员工调度台 v4 · 8000</div>
+            <h1>把网站 agent 当员工来派活</h1>
+            <p class="subtitle">先看员工、再选操作、最后看计划和返回结果。8000 负责调度，8003/8004 负责真实执行。</p>
+          </div>
+        </div>
+        <div id="system-state" class="system-state state-idle">
+          <span class="state-dot"></span>
+          <div>
+            <div id="state-title" class="state-title">待命</div>
+            <div id="state-detail" class="state-detail">选择员工或直接输入老板指令。</div>
+          </div>
+        </div>
+      </header>
+
+      <section class="composer">
+        <div class="panel">
+          <div class="panel-head">
+            <div>
+              <div class="eyebrow">老板指令</div>
+              <h2>要员工完成什么</h2>
+            </div>
+            <span id="framework-badge" class="tag tag-green">AgentScope 工具边界</span>
+          </div>
+          <div class="panel-body command-panel">
+            <label class="field">
+              <span class="label">自然语言任务</span>
+              <textarea id="objective">把资料内容是“客户关注交付周期。”新建到资料集“客户资料”，然后让人事专员给李雷创建跟进待办。</textarea>
+            </label>
+            <div id="quick-commands" class="command-pills"></div>
+            <div class="command-actions">
+              <button id="plan-button" class="secondary" type="button">生成计划</button>
+              <button id="execute-button" type="button">执行计划</button>
+              <button id="open-targets-button" class="ghost" type="button">打开员工网页</button>
+              <button id="refresh-messages-button" class="ghost" type="button">刷新结果</button>
+              <button id="clear-button" class="danger-lite" type="button">清空状态</button>
+            </div>
+          </div>
+        </div>
+
+        <aside class="panel">
+          <div class="panel-head">
+            <div>
+              <div class="eyebrow">本次任务</div>
+              <h2>执行概览</h2>
+            </div>
+          </div>
+          <div class="panel-body">
+            <div id="summary-board" class="summary-board"></div>
+          </div>
+        </aside>
+      </section>
+
+      <main class="workspace">
+        <div class="main-flow">
+          <section class="panel">
+            <div class="panel-head">
+              <div>
+                <div class="eyebrow">现有员工</div>
+                <h2>Agent 员工名册</h2>
+              </div>
+              <span class="tag">点击员工查看可执行操作</span>
+            </div>
+            <div class="panel-body">
+              <div id="employee-strip" class="employee-strip"></div>
+            </div>
+          </section>
+
+          <section class="panel">
+            <div class="panel-head">
+              <div>
+                <div class="eyebrow">操作库</div>
+                <h2 id="active-agent-title">员工可实现的操作</h2>
+              </div>
+              <div class="inline-actions">
+                <button id="run-selected-button" class="secondary" type="button">执行选中操作</button>
+              </div>
+            </div>
+            <div class="panel-body">
+              <div class="agent-detail-grid">
+                <div id="agent-profile" class="agent-profile"></div>
+                <div id="operation-grid" class="operation-grid"></div>
+              </div>
+            </div>
+          </section>
+
+          <section class="panel">
+            <div class="panel-head">
+              <div>
+                <div class="eyebrow">调度计划</div>
+                <h2>谁先做，谁接手</h2>
+              </div>
+            </div>
+            <div class="panel-body">
+              <div id="plan-board" class="plan-board"></div>
+            </div>
+          </section>
+        </div>
+
+        <aside class="side-flow">
+          <section class="panel">
+            <div class="panel-head">
+              <div>
+                <div class="eyebrow">返回结果</div>
+                <h2>员工回执</h2>
+              </div>
+            </div>
+            <div class="panel-body">
+              <div id="result-board" class="result-board"></div>
+            </div>
+          </section>
+
+          <section class="panel">
+            <div class="panel-head">
+              <div>
+                <div class="eyebrow">过程</div>
+                <h2>执行记录</h2>
+              </div>
+            </div>
+            <div class="panel-body">
+              <ol id="timeline" class="timeline"></ol>
+            </div>
+          </section>
+
+          <section class="panel">
+            <div class="panel-head">
+              <div>
+                <div class="eyebrow">交接</div>
+                <h2>员工间消息</h2>
+              </div>
+            </div>
+            <div class="panel-body">
+              <div id="message-board" class="message-board"></div>
+              <details class="settings">
+                <summary>运行配置</summary>
+                <div class="settings-body settings-grid">
+                  <label class="field">
+                    <span class="label">后端调度服务</span>
+                    <input id="backend-url" value="http://127.0.0.1:8080">
+                  </label>
+                  <label class="field">
+                    <span class="label">操作者</span>
+                    <input id="user-id" value="demo-user">
+                  </label>
+                  <label class="field">
+                    <span class="label">资料整理员工网页</span>
+                    <input id="fill-url" value="http://127.0.0.1:8003/">
+                  </label>
+                  <label class="field">
+                    <span class="label">人事任务员工网页</span>
+                    <input id="hr-url" value="http://127.0.0.1:8004/">
+                  </label>
+                </div>
+              </details>
+              <details class="debug">
+                <summary>调试输出</summary>
+                <pre id="raw-output">等待操作。</pre>
+              </details>
+            </div>
+          </section>
+        </aside>
+      </main>
+    </div>
+
+    <script>
+      const objectiveInput = document.querySelector("#objective");
+      const backendInput = document.querySelector("#backend-url");
+      const userInput = document.querySelector("#user-id");
+      const fillUrlInput = document.querySelector("#fill-url");
+      const hrUrlInput = document.querySelector("#hr-url");
+      const planButton = document.querySelector("#plan-button");
+      const executeButton = document.querySelector("#execute-button");
+      const openTargetsButton = document.querySelector("#open-targets-button");
+      const refreshMessagesButton = document.querySelector("#refresh-messages-button");
+      const clearButton = document.querySelector("#clear-button");
+      const runSelectedButton = document.querySelector("#run-selected-button");
+      const systemState = document.querySelector("#system-state");
+      const stateTitle = document.querySelector("#state-title");
+      const stateDetail = document.querySelector("#state-detail");
+      const summaryBoard = document.querySelector("#summary-board");
+      const quickCommands = document.querySelector("#quick-commands");
+      const employeeStrip = document.querySelector("#employee-strip");
+      const activeAgentTitle = document.querySelector("#active-agent-title");
+      const agentProfile = document.querySelector("#agent-profile");
+      const operationGrid = document.querySelector("#operation-grid");
+      const planBoard = document.querySelector("#plan-board");
+      const resultBoard = document.querySelector("#result-board");
+      const timeline = document.querySelector("#timeline");
+      const messageBoard = document.querySelector("#message-board");
+      const rawOutput = document.querySelector("#raw-output");
+
+      const siteProfiles = {
+        "fill-agent-workbench": {
+          initials: "资料",
+          name: "资料整理员工",
+          siteName: "资料源工作台专员",
+          port: "8003",
+          urlInput: fillUrlInput,
+          owner: "资料源智能工作台",
+          ability: "管理资料集、导入资料、资料问答、资料整理和填表前置流程。",
+          permission: "fill_agent.*",
+          color: "green",
+          operations: [
+            {
+              id: "describe_workbench",
+              name: "查看工作台状态",
+              risk: "低风险",
+              description: "读取当前页面、当前资料集、文档和任务状态。",
+              template: "让资料整理员工查看当前工作台状态。"
+            },
+            {
+              id: "open_home",
+              name: "打开资料集首页",
+              risk: "低风险",
+              description: "回到资料集列表，适合重新选择资料集。",
+              template: "让资料整理员工打开资料集首页。"
+            },
+            {
+              id: "open_chat_workspace",
+              name: "打开资料问答",
+              risk: "低风险",
+              description: "进入资料问答工作区，准备基于资料提问。",
+              template: "让资料整理员工打开资料问答工作区。"
+            },
+            {
+              id: "open_fill_workspace",
+              name: "打开填表工作区",
+              risk: "低风险",
+              description: "进入填表工作区，为后续填表任务做准备。",
+              template: "让资料整理员工打开填表工作区。"
+            },
+            {
+              id: "create_notebook",
+              name: "新建资料集并传资料",
+              risk: "中风险",
+              description: "创建资料集，把文本资料作为文档传入并索引。",
+              template: "让资料整理员工新建资料集“客户资料”，文档名是“访谈.txt”，资料内容是：客户关注交付周期。"
+            },
+            {
+              id: "ask_current_notebook",
+              name: "基于资料提问",
+              risk: "低风险",
+              description: "围绕当前资料集提出问题，返回简洁答案。",
+              template: "让资料整理员工基于当前资料集回答：客户最关注什么？"
+            },
+            {
+              id: "generate_material",
+              name: "生成整理材料",
+              risk: "中风险",
+              description: "把资料整理成摘要、交接说明或结构化材料。",
+              template: "让资料整理员工基于当前资料集生成一份客户交接摘要。"
+            }
+          ]
+        },
+        "hr-task-portal": {
+          initials: "人事",
+          name: "人事任务员工",
+          siteName: "人事任务台专员",
+          port: "8004",
+          urlInput: hrUrlInput,
+          owner: "人事任务样板站",
+          ability: "创建员工待办、发布公告、完成待办并回传人事处理结果。",
+          permission: "hr_task.*",
+          color: "blue",
+          operations: [
+            {
+              id: "describe_hr_portal",
+              name: "查看人事任务台",
+              risk: "低风险",
+              description: "读取人事任务台当前待办、公告和页面状态。",
+              template: "让人事任务员工查看当前人事任务台状态。"
+            },
+            {
+              id: "create_onboarding_task",
+              name: "创建员工待办",
+              risk: "中风险",
+              description: "给指定员工创建一条跟进或入职待办。",
+              template: "让人事任务员工给李雷创建跟进待办，内容是：客户资料已经整理完成，请确认下一步动作。"
+            },
+            {
+              id: "publish_announcement",
+              name: "发布公告",
+              risk: "中风险",
+              description: "在样板人事任务台发布一条内部公告。",
+              template: "让人事任务员工发布公告，标题是“资料交接提醒”，内容是“请相关同事今天完成资料确认”。"
+            },
+            {
+              id: "complete_latest_task",
+              name: "完成最近待办",
+              risk: "中风险",
+              description: "把最近一条待办标记为完成并回传结果。",
+              template: "让人事任务员工完成最近一条待办。"
+            }
+          ]
+        }
+      };
+
+      const quickTemplates = [
+        {
+          label: "资料交接给人事",
+          value: "把资料内容是“客户关注交付周期。”新建到资料集“客户资料”，然后让人事专员给李雷创建跟进待办。"
+        },
+        {
+          label: "只处理资料",
+          value: "帮我在资料整理工作区新建资料集“供应商访谈”，资料内容是“供应商希望下周对齐报价”。"
+        },
+        {
+          label: "只派人事待办",
+          value: "让人事专员给王芳创建入职资料补交通知，内容是身份证复印件和银行卡信息。"
+        }
+      ];
+
+      let activeSiteId = "fill-agent-workbench";
+      let activeOperationId = siteProfiles[activeSiteId].operations[0].id;
+      let currentPlan = null;
+      const instancesByAssignment = new Map();
+      const runsByAssignment = new Map();
+
+      function backendUrl() {
+        return backendInput.value.trim().replace(/\/$/, "");
+      }
+
+      function userId() {
+        return userInput.value.trim() || "demo-user";
+      }
+
+      function targetUrls() {
+        return Object.fromEntries(
+          Object.entries(siteProfiles).map(([siteId, profile]) => [siteId, profile.urlInput.value.trim()])
+        );
+      }
+
+      function escapeHtml(value) {
+        return String(value ?? "").replace(/[&<>"']/g, (character) => ({
+          "&": "&amp;",
+          "<": "&lt;",
+          ">": "&gt;",
+          "\"": "&quot;",
+          "'": "&#39;"
+        })[character]);
+      }
+
+      function showRaw(value) {
+        rawOutput.textContent = typeof value === "string" ? value : JSON.stringify(value, null, 2);
+      }
+
+      function setState(name, title, detail) {
+        systemState.className = `system-state state-${name}`;
+        stateTitle.textContent = title;
+        stateDetail.textContent = detail;
+      }
+
+      function setBusy(isBusy) {
+        planButton.disabled = isBusy;
+        executeButton.disabled = isBusy;
+        runSelectedButton.disabled = isBusy;
+        refreshMessagesButton.disabled = isBusy;
+      }
+
+      function tagClassForColor(color) {
+        if (color === "blue") {
+          return "tag-blue";
+        }
+        if (color === "violet") {
+          return "tag-violet";
+        }
+        return "tag-green";
+      }
+
+      function statusTag(status) {
+        if (status === "completed") {
+          return '<span class="tag tag-green">完成</span>';
+        }
+        if (status === "failed" || status === "cancelled" || status === "timeout") {
+          return `<span class="tag tag-red">${escapeHtml(status)}</span>`;
+        }
+        if (status === "running" || status === "queued") {
+          return `<span class="tag tag-blue">${escapeHtml(status)}</span>`;
+        }
+        if (status === "assigned") {
+          return '<span class="tag tag-amber">已分配</span>';
+        }
+        return '<span class="tag">待命</span>';
+      }
+
+      function riskTag(risk) {
+        const className = risk.includes("中") ? "tag-amber" : risk.includes("高") ? "tag-red" : "tag-green";
+        return `<span class="tag ${className}">${escapeHtml(risk)}</span>`;
+      }
+
+      async function requestJson(method, url, body) {
+        const response = await fetch(url, {
+          method,
+          headers: {"Content-Type": "application/json"},
+          body: body ? JSON.stringify(body) : undefined
+        });
+        const text = await response.text();
+        let payload = null;
+        if (text) {
+          try {
+            payload = JSON.parse(text);
+          } catch (error) {
+            payload = {message: text};
+          }
+        }
+        if (!response.ok) {
+          const message = payload?.detail || payload?.message || `HTTP ${response.status}`;
+          throw new Error(message);
+        }
+        return payload;
+      }
+
+      function renderSummary() {
+        const assignments = currentPlan?.assignments || [];
+        const handoffs = currentPlan?.handoffs || [];
+        const runs = assignments.map((assignment) => runsByAssignment.get(assignment.assignment_id)).filter(Boolean);
+        const doneCount = runs.filter((run) => run.status === "completed").length;
+        const operationCount = Object.values(siteProfiles).reduce((total, profile) => total + profile.operations.length, 0);
+        summaryBoard.innerHTML = `
+          <div class="metric">
+            <span class="meta-label">员工</span>
+            <strong>${Object.keys(siteProfiles).length}</strong>
+          </div>
+          <div class="metric">
+            <span class="meta-label">可执行操作</span>
+            <strong>${operationCount}</strong>
+          </div>
+          <div class="metric">
+            <span class="meta-label">本次任务</span>
+            <strong>${assignments.length}</strong>
+          </div>
+          <div class="metric">
+            <span class="meta-label">已完成</span>
+            <strong>${doneCount}</strong>
+          </div>
+          <div class="metric metric-wide">
+            <span class="meta-label">交接消息</span>
+            <strong>${handoffs.length}</strong>
+          </div>
+        `;
+      }
+
+      function renderQuickCommands() {
+        quickCommands.innerHTML = quickTemplates.map((template) => `
+          <button class="pill-button" type="button" data-template="${escapeHtml(template.value)}">${escapeHtml(template.label)}</button>
+        `).join("");
+        quickCommands.querySelectorAll("button").forEach((button) => {
+          button.addEventListener("click", () => {
+            objectiveInput.value = button.dataset.template || "";
+            currentPlan = null;
+            instancesByAssignment.clear();
+            runsByAssignment.clear();
+            renderPlan();
+            renderResults();
+            renderSummary();
+            setState("idle", "已填入指令", "可以生成计划或直接执行。");
+          });
+        });
+      }
+
+      function renderEmployees() {
+        const assignments = currentPlan?.assignments || [];
+        employeeStrip.innerHTML = Object.entries(siteProfiles).map(([siteId, profile]) => {
+          const assignment = assignments.find((item) => item.site_id === siteId);
+          const instance = assignment ? instancesByAssignment.get(assignment.assignment_id) : null;
+          const run = assignment ? runsByAssignment.get(assignment.assignment_id) : null;
+          const status = run?.status || (assignment ? "assigned" : "idle");
+          const topOperations = profile.operations.slice(0, 3).map((operation) => `<span class="tag">${escapeHtml(operation.name)}</span>`).join("");
+          return `
+            <button class="employee-card ${siteId === activeSiteId ? "active" : ""}" type="button" data-site-id="${escapeHtml(siteId)}">
+              <div class="employee-top">
+                <div class="employee-name">
+                  <span class="avatar">${escapeHtml(profile.initials)}</span>
+                  <div class="employee-copy">
+                    <h3>${escapeHtml(profile.name)}</h3>
+                    <div class="eyebrow">${escapeHtml(profile.siteName)} · ${escapeHtml(profile.port)}</div>
+                  </div>
+                </div>
+                ${statusTag(status)}
+              </div>
+              <p class="employee-desc">${escapeHtml(profile.ability)}</p>
+              <div class="employee-actions">${topOperations}</div>
+              <div class="eyebrow">${escapeHtml(instance?.instance_id || profile.owner)}</div>
+            </button>
+          `;
+        }).join("");
+
+        employeeStrip.querySelectorAll(".employee-card").forEach((card) => {
+          card.addEventListener("click", () => {
+            activeSiteId = card.dataset.siteId;
+            activeOperationId = siteProfiles[activeSiteId].operations[0].id;
+            renderEmployees();
+            renderAgentDetail();
+          });
+        });
+      }
+
+      function renderAgentDetail() {
+        const profile = siteProfiles[activeSiteId];
+        const activeOperation = profile.operations.find((operation) => operation.id === activeOperationId) || profile.operations[0];
+        activeAgentTitle.textContent = `${profile.name}可实现的操作`;
+        agentProfile.innerHTML = `
+          <div class="profile-line">
+            <span class="meta-label">员工身份</span>
+            <strong>${escapeHtml(profile.siteName)}</strong>
+            <span>${escapeHtml(profile.ability)}</span>
+          </div>
+          <div class="profile-line">
+            <span class="meta-label">负责网页</span>
+            <strong>${escapeHtml(profile.urlInput.value.trim())}</strong>
+            <span>端口 ${escapeHtml(profile.port)}，复用该网页自己的登录态。</span>
+          </div>
+          <div class="profile-line">
+            <span class="meta-label">权限边界</span>
+            <strong>${escapeHtml(profile.permission)}</strong>
+            <span>只能执行动作清单内的操作。</span>
+          </div>
+          <div class="profile-line">
+            <span class="meta-label">当前选中</span>
+            <strong>${escapeHtml(activeOperation.name)}</strong>
+            <span>${escapeHtml(activeOperation.template)}</span>
+          </div>
+        `;
+
+        operationGrid.innerHTML = profile.operations.map((operation) => `
+          <article class="operation-card ${operation.id === activeOperationId ? "active" : ""}">
+            <div class="operation-title">
+              <h3>${escapeHtml(operation.name)}</h3>
+              ${riskTag(operation.risk)}
+            </div>
+            <p class="operation-desc">${escapeHtml(operation.description)}</p>
+            <div class="inline-actions">
+              <button class="secondary" type="button" data-operation-id="${escapeHtml(operation.id)}">填入指令</button>
+              <button type="button" data-run-operation-id="${escapeHtml(operation.id)}">直接执行</button>
+            </div>
+          </article>
+        `).join("");
+
+        operationGrid.querySelectorAll("[data-operation-id]").forEach((button) => {
+          button.addEventListener("click", () => {
+            applyOperation(button.dataset.operationId);
+          });
+        });
+        operationGrid.querySelectorAll("[data-run-operation-id]").forEach((button) => {
+          button.addEventListener("click", () => guarded(async () => {
+            applyOperation(button.dataset.runOperationId);
+            await executePlan();
+          }));
+        });
+      }
+
+      function applyOperation(operationId) {
+        const profile = siteProfiles[activeSiteId];
+        const operation = profile.operations.find((item) => item.id === operationId) || profile.operations[0];
+        activeOperationId = operation.id;
+        objectiveInput.value = operation.template;
+        currentPlan = null;
+        instancesByAssignment.clear();
+        runsByAssignment.clear();
+        renderEmployees();
+        renderAgentDetail();
+        renderPlan();
+        renderResults();
+        renderSummary();
+        setState("idle", "已选择操作", `${profile.name}：${operation.name}`);
+      }
+
+      function renderPlan() {
+        const assignments = currentPlan?.assignments || [];
+        const handoffs = currentPlan?.handoffs || [];
+        if (!assignments.length) {
+          planBoard.innerHTML = '<div class="empty">暂无调度计划。先选一个员工操作，或直接输入老板指令后生成计划。</div>';
+          return;
+        }
+
+        planBoard.innerHTML = assignments.map((assignment, index) => {
+          const profile = siteProfiles[assignment.site_id] || {};
+          const handoffIn = handoffs.find((handoff) => handoff.to_assignment_id === assignment.assignment_id);
+          const steps = (assignment.steps || []).slice(0, 4).map((step) => `<span class="tag">${escapeHtml(step)}</span>`).join("");
+          const riskClass = assignment.risk_level === "high" ? "tag-red" : assignment.risk_level === "medium" ? "tag-amber" : "tag-green";
+          return `
+            <article class="plan-card">
+              <div class="plan-head">
+                <span class="step">${String(index + 1).padStart(2, "0")}</span>
+                <div>
+                  <h3>${escapeHtml(assignment.agent_role || profile.name || assignment.site_id)}</h3>
+                  <p class="plan-desc">${escapeHtml(assignment.objective)}</p>
+                </div>
+                <span class="tag ${tagClassForColor(profile.color)}">${escapeHtml(assignment.site_id)}</span>
+              </div>
+              <div class="plan-steps">
+                <span class="tag ${riskClass}">${escapeHtml(assignment.risk_level || "low")}</span>
+                <span class="tag">${assignment.requires_confirm ? "需要确认" : "自动执行"}</span>
+                ${steps}
+              </div>
+              ${handoffIn ? `<p class="plan-desc">接收交接：${escapeHtml(handoffIn.content)}</p>` : ""}
+            </article>
+          `;
+        }).join("");
+      }
+
+      function extractRunMessage(run) {
+        const executionResult = run?.result?.execution_result;
+        const actionResult = executionResult?.result || executionResult || run?.result;
+        return actionResult?.message || run?.result?.reason || run?.status || "等待返回";
+      }
+
+      function renderResults() {
+        const assignments = currentPlan?.assignments || [];
+        if (!assignments.length) {
+          resultBoard.innerHTML = '<div class="empty">还没有返回结果。执行计划后，员工回执会显示在这里。</div>';
+          return;
+        }
+
+        resultBoard.innerHTML = assignments.map((assignment) => {
+          const profile = siteProfiles[assignment.site_id] || {};
+          const run = runsByAssignment.get(assignment.assignment_id);
+          const message = run ? extractRunMessage(run) : "等待派发";
+          return `
+            <article class="result-card">
+              <div class="result-head">
+                <span class="avatar">${escapeHtml(profile.initials || "AG")}</span>
+                <div>
+                  <h3>${escapeHtml(profile.name || assignment.site_id)}</h3>
+                  <p class="result-desc">${escapeHtml(message)}</p>
+                </div>
+                ${statusTag(run?.status || "assigned")}
+              </div>
+              <p class="result-desc">任务：${escapeHtml(assignment.objective)}</p>
+            </article>
+          `;
+        }).join("");
+      }
+
+      function renderMessages(messages) {
+        if (!messages || !messages.length) {
+          messageBoard.innerHTML = '<div class="empty">暂无员工交接消息。</div>';
+          return;
+        }
+        messageBoard.innerHTML = messages.slice(0, 8).map((message) => `
+          <article class="message-card">
+            <div class="message-route">
+              <span class="tag tag-green">${escapeHtml(message.from_site_id || "source")}</span>
+              <span class="tag">交接</span>
+              <span class="tag tag-blue">${escapeHtml(message.to_site_id || "target")}</span>
+            </div>
+            <p class="message-content">${escapeHtml(message.content)}</p>
+          </article>
+        `).join("");
+      }
+
+      function addTimeline(kind, title, detail, payload) {
+        const item = document.createElement("li");
+        item.className = `timeline-card ${kind || "idle"}`;
+        const index = document.createElement("span");
+        index.className = "timeline-index";
+        index.textContent = String(timeline.children.length + 1).padStart(2, "0");
+        const body = document.createElement("div");
+        const titleNode = document.createElement("div");
+        titleNode.className = "timeline-title";
+        titleNode.textContent = title;
+        const detailNode = document.createElement("div");
+        detailNode.className = "timeline-detail";
+        detailNode.textContent = detail;
+        const meta = document.createElement("div");
+        meta.className = "timeline-meta";
+        meta.textContent = new Date().toLocaleTimeString();
+        body.append(titleNode, detailNode, meta);
+        if (payload) {
+          const code = document.createElement("pre");
+          code.textContent = typeof payload === "string" ? payload : JSON.stringify(payload, null, 2);
+          body.appendChild(code);
+        }
+        item.append(index, body);
+        timeline.appendChild(item);
+      }
+
+      function resetTimeline() {
+        timeline.replaceChildren();
+        addTimeline("idle", "调度台就绪", "可以选择员工操作，也可以直接输入自然语言任务。");
+      }
+
+      async function buildPlan() {
+        const objective = objectiveInput.value.trim();
+        if (!objective) {
+          throw new Error("请先输入老板指令。");
+        }
+        setBusy(true);
+        setState("planning", "生成计划中", "正在让 Boss Agent 拆分员工任务。");
+        addTimeline("running", "生成计划", objective);
+        try {
+          instancesByAssignment.clear();
+          runsByAssignment.clear();
+          currentPlan = await requestJson("POST", `${backendUrl()}/api/boss/plan`, {
+            objective,
+            user_id: userId()
+          });
+          renderEmployees();
+          renderPlan();
+          renderResults();
+          renderSummary();
+          showRaw(currentPlan);
+          const assignmentCount = currentPlan.assignments?.length || 0;
+          setState("ready", "计划就绪", `已分配 ${assignmentCount} 个员工任务。`);
+          addTimeline("success", "计划已生成", `Boss Agent 返回 ${assignmentCount} 个员工任务。`);
+          return currentPlan;
+        } catch (error) {
+          setState("error", "计划失败", error.message || String(error));
+          addTimeline("error", "计划生成失败", error.message || String(error));
+          showRaw(`失败：${error.message || error}`);
+          throw error;
+        } finally {
+          setBusy(false);
+        }
+      }
+
+      async function ensureInstance(assignment) {
+        if (instancesByAssignment.has(assignment.assignment_id)) {
+          return instancesByAssignment.get(assignment.assignment_id);
+        }
+        const instance = await requestJson("POST", `${backendUrl()}/api/agent-instances`, {
+          site_id: assignment.site_id,
+          operator: userId(),
+          control_mode: "sdk",
+          current_page: assignment.page_context?.path || "/"
+        });
+        instancesByAssignment.set(assignment.assignment_id, instance);
+        renderEmployees();
+        addTimeline("success", "员工已就位", `${assignment.agent_role || assignment.site_id}：${instance.instance_id}`);
+        return instance;
+      }
+
+      async function dispatchAssignment(assignment, instance) {
+        const run = await requestJson("POST", `${backendUrl()}/api/agent-instances/${instance.instance_id}/tasks`, {
+          objective: assignment.objective,
+          user_id: userId(),
+          page_context: assignment.page_context
+        });
+        runsByAssignment.set(assignment.assignment_id, run);
+        renderEmployees();
+        renderResults();
+        renderSummary();
+        addTimeline("running", "任务已派发", `${assignment.agent_role || assignment.site_id} 正在执行。`, {
+          run_id: run.run_id,
+          status: run.status
+        });
+        const latest = await waitRun(instance.instance_id, run.run_id);
+        runsByAssignment.set(assignment.assignment_id, latest);
+        renderEmployees();
+        renderResults();
+        renderSummary();
+        addTimeline(
+          latest.status === "completed" ? "success" : "error",
+          "员工返回结果",
+          `${assignment.agent_role || assignment.site_id}：${extractRunMessage(latest)}`,
+          latest.result || latest
+        );
+        return latest;
+      }
+
+      async function waitRun(instanceId, runId) {
+        const deadline = Date.now() + 60000;
+        let latest = null;
+        while (Date.now() < deadline) {
+          const runs = await requestJson("GET", `${backendUrl()}/api/task-runs?instance_id=${encodeURIComponent(instanceId)}`);
+          latest = runs.find((item) => item.run_id === runId);
+          if (latest && ["completed", "failed", "cancelled"].includes(latest.status)) {
+            return latest;
+          }
+          await new Promise((resolve) => setTimeout(resolve, 1200));
+        }
+        return {
+          ...(latest || {run_id: runId, instance_id: instanceId}),
+          status: "timeout",
+          result: {
+            ...(latest?.result || {}),
+            message: "等待目标网页领取命令超时"
+          }
+        };
+      }
+
+      async function createHandoffsFor(assignment) {
+        const related = (currentPlan?.handoffs || []).filter((handoff) => handoff.to_assignment_id === assignment.assignment_id);
+        for (const handoff of related) {
+          const fromInstance = instancesByAssignment.get(handoff.from_assignment_id);
+          const toInstance = instancesByAssignment.get(handoff.to_assignment_id);
+          const fromRun = runsByAssignment.get(handoff.from_assignment_id);
+          const message = await requestJson("POST", `${backendUrl()}/api/agent-messages`, {
+            from_instance_id: fromInstance?.instance_id || "",
+            from_site_id: handoff.from_site_id,
+            to_instance_id: toInstance?.instance_id || "",
+            to_site_id: handoff.to_site_id,
+            channel: handoff.channel,
+            content: handoff.content,
+            payload: {
+              ...handoff.payload,
+              upstream_run_id: fromRun?.run_id || "",
+              upstream_status: fromRun?.status || "",
+              upstream_execution_result: fromRun?.result?.execution_result || {}
+            }
+          });
+          addTimeline("success", "员工交接完成", message.content, message.payload);
+        }
+      }
+
+      async function executePlan() {
+        openTargets({quiet: true});
+        if (!currentPlan) {
+          await buildPlan();
+        }
+        const assignments = currentPlan?.assignments || [];
+        if (!assignments.length) {
+          throw new Error("当前计划没有可执行的员工任务。");
+        }
+
+        setBusy(true);
+        setState("running", "执行中", "正在把计划派发给员工 agent。");
+        instancesByAssignment.clear();
+        runsByAssignment.clear();
+        renderEmployees();
+        renderResults();
+        renderSummary();
+        addTimeline("running", "开始执行", `本次需要 ${assignments.length} 个员工 agent。`);
+        try {
+          for (const assignment of assignments) {
+            const instance = await ensureInstance(assignment);
+            await createHandoffsFor(assignment);
+            const run = await dispatchAssignment(assignment, instance);
+            if (run.status === "failed" || run.status === "cancelled" || run.status === "timeout") {
+              throw new Error(`${assignment.agent_role || assignment.site_id} 执行未完成：${run.status}`);
+            }
+          }
+          await loadMessages({quiet: true});
+          const result = {
+            status: "completed",
+            assignments: assignments.map((assignment) => ({
+              assignment_id: assignment.assignment_id,
+              site_id: assignment.site_id,
+              run: runsByAssignment.get(assignment.assignment_id)
+            }))
+          };
+          showRaw(result);
+          setState("completed", "执行完成", "员工 agent 已回传业务结果。");
+          addTimeline("success", "全部完成", "本次计划内任务已执行完毕。");
+        } catch (error) {
+          setState("error", "执行失败", error.message || String(error));
+          addTimeline("error", "执行失败", error.message || String(error));
+          showRaw(`失败：${error.message || error}`);
+          throw error;
+        } finally {
+          setBusy(false);
+          renderEmployees();
+          renderResults();
+          renderSummary();
+        }
+      }
+
+      function openTargets(options = {}) {
+        const urls = targetUrls();
+        window.open(urls["fill-agent-workbench"], "fill-agent-workbench-agent");
+        window.open(urls["hr-task-portal"], "hr-task-portal-agent");
+        if (!options.quiet) {
+          addTimeline("running", "员工网页已打开", "请保持 8003 和 8004 页面打开，adapter 会领取任务。");
+        }
+      }
+
+      async function loadMessages(options = {}) {
+        try {
+          const messages = await requestJson("GET", `${backendUrl()}/api/agent-messages`);
+          renderMessages(messages);
+          if (!options.quiet) {
+            addTimeline("success", "结果已刷新", `读取到 ${messages.length} 条员工交接消息。`);
+          }
+          return messages;
+        } catch (error) {
+          renderMessages([]);
+          if (!options.quiet) {
+            addTimeline("error", "结果刷新失败", error.message || String(error));
+          }
+          throw error;
+        }
+      }
+
+      function clearPageState() {
+        currentPlan = null;
+        instancesByAssignment.clear();
+        runsByAssignment.clear();
+        renderQuickCommands();
+        renderEmployees();
+        renderAgentDetail();
+        renderPlan();
+        renderResults();
+        renderMessages([]);
+        renderSummary();
+        resetTimeline();
+        showRaw("等待操作。");
+        setState("idle", "待命", "选择员工或直接输入老板指令。");
+      }
+
+      async function guarded(job) {
+        try {
+          await job();
+        } catch (error) {
+          console.error(error);
+        }
+      }
+
+      planButton.addEventListener("click", () => guarded(buildPlan));
+      executeButton.addEventListener("click", () => guarded(executePlan));
+      openTargetsButton.addEventListener("click", openTargets);
+      refreshMessagesButton.addEventListener("click", () => guarded(loadMessages));
+      clearButton.addEventListener("click", clearPageState);
+      runSelectedButton.addEventListener("click", () => guarded(async () => {
+        applyOperation(activeOperationId);
+        await executePlan();
+      }));
+
+      clearPageState();
+    </script>
+  </body>
+</html>

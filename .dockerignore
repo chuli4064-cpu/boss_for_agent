@@ -1,0 +1,32 @@
+# 依赖与构建产物（镜像内重新安装/构建）
+**/node_modules
+.npm-cache/
+dist/
+static/boss-console/
+**/*.tsbuildinfo
+
+# 本地数据与密钥
+.env
+.env.*
+!.env.example
+!.env.production
+**/.env
+server/data/
+server/uploads/
+backups/
+runtime/
+**/*.db
+**/*.db-shm
+**/*.db-wal
+
+# Python / 杂项
+**/__pycache__/
+**/*.pyc
+.pytest_cache/
+.mypy_cache/
+.git/
+.github/
+.idea/
+.codex/
+docs/
+*.md

@@ -1,0 +1,66 @@
+name: internal-site-agent-platform
+
+on:
+  pull_request:
+  push:
+    branches:
+      - master
+      - main
+      - "codex/**"
+
+jobs:
+  test:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Compile Python files
+        shell: pwsh
+        run: |
+          $files = @("backend\app.py") + (Get-ChildItem backend\agent_platform\*.py | ForEach-Object { $_.FullName }) + @("scripts\scaffold_site_agent.py","scripts\validate_manifest.py","tests\test_platform.py")
+          python -m py_compile @files
+      - name: Run unit tests
+        run: python -m unittest discover -s tests
+      - name: Validate sample manifest
+        run: python scripts\validate_manifest.py data\manifests\expense-system.json
+      - name: Validate skill metadata
+        shell: pwsh
+        run: |
+          $content = Get-Content skills\embed-site-agent\SKILL.md -Raw
+          if ($content -notmatch '^---') { throw "SKILL.md missing frontmatter" }
+          if ($content -notmatch 'name: embed-site-agent') { throw "SKILL.md missing skill name" }
+          if ($content -notmatch 'description:') { throw "SKILL.md missing description" }
+
+  server:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: server
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+          cache: npm
+          cache-dependency-path: server/package-lock.json
+      - run: npm ci
+      - name: Typecheck server
+        run: npm run typecheck
+
+  frontend:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: frontend/agent-dispatch-center
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+          cache: npm
+          cache-dependency-path: frontend/agent-dispatch-center/package-lock.json
+      - run: npm ci
+      - name: Build frontend
+        run: npm run build

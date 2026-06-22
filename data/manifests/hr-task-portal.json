@@ -1,0 +1,126 @@
+{
+  "site_id": "hr-task-portal",
+  "name": "人事任务台专员",
+  "base_urls": [
+    "http://127.0.0.1:8004"
+  ],
+  "owner": "人事系统组",
+  "status": "enabled",
+  "description": "帮助用户在人事任务台中查看待办、创建员工跟进任务、发布内部公告和更新任务状态。",
+  "version": "0.1.0",
+  "capabilities": [
+    "理解当前人事任务台状态",
+    "为指定员工创建待办",
+    "发布内部公告",
+    "更新最近待办状态"
+  ],
+  "actions": [
+    {
+      "action_id": "describe_hr_tasks",
+      "page_match": "*",
+      "description": "理解当前人事任务台状态",
+      "inputs": [],
+      "executor": {
+        "type": "function",
+        "target": "HRTaskPortalAdapter.describeDesk",
+        "operation": "call"
+      },
+      "risk_level": "low",
+      "requires_confirm": false,
+      "permission": "hr_task.read",
+      "examples": [
+        "看看人事任务台",
+        "当前人事待办状态",
+        "查看人事任务",
+        "人事页面有什么"
+      ]
+    },
+    {
+      "action_id": "create_onboarding_task",
+      "page_match": "*",
+      "description": "创建人事待办",
+      "inputs": [
+        {
+          "name": "employee_name",
+          "type": "string",
+          "required": true
+        },
+        {
+          "name": "task_title",
+          "type": "string",
+          "required": true
+        },
+        {
+          "name": "source_material",
+          "type": "string",
+          "required": false
+        }
+      ],
+      "executor": {
+        "type": "function",
+        "target": "HRTaskPortalAdapter.createOnboardingTask",
+        "operation": "call"
+      },
+      "risk_level": "medium",
+      "requires_confirm": false,
+      "permission": "hr_task.write",
+      "examples": [
+        "创建人事待办",
+        "为员工创建待办",
+        "安排入职任务",
+        "根据资料创建跟进任务",
+        "给张三创建待办"
+      ]
+    },
+    {
+      "action_id": "publish_notice",
+      "page_match": "*",
+      "description": "发布人事公告",
+      "inputs": [
+        {
+          "name": "notice_title",
+          "type": "string",
+          "required": true
+        },
+        {
+          "name": "notice_body",
+          "type": "string",
+          "required": true
+        }
+      ],
+      "executor": {
+        "type": "function",
+        "target": "HRTaskPortalAdapter.publishNotice",
+        "operation": "call"
+      },
+      "risk_level": "high",
+      "requires_confirm": true,
+      "permission": "hr_task.announce",
+      "examples": [
+        "发布公告",
+        "发一条人事公告",
+        "通知全员",
+        "发布人事通知"
+      ]
+    },
+    {
+      "action_id": "mark_latest_task_done",
+      "page_match": "*",
+      "description": "完成最近一条人事待办",
+      "inputs": [],
+      "executor": {
+        "type": "function",
+        "target": "HRTaskPortalAdapter.markLatestTaskDone",
+        "operation": "call"
+      },
+      "risk_level": "medium",
+      "requires_confirm": false,
+      "permission": "hr_task.write",
+      "examples": [
+        "完成最近待办",
+        "标记最新任务完成",
+        "把最新人事待办设为完成"
+      ]
+    }
+  ]
+}

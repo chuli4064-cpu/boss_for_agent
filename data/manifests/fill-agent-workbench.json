@@ -1,0 +1,344 @@
+{
+  "site_id": "fill-agent-workbench",
+  "name": "资料源工作台专员",
+  "base_urls": [
+    "http://127.0.0.1:8003"
+  ],
+  "owner": "资料源智能工作台",
+  "status": "enabled",
+  "description": "帮助用户在资料源智能工作台中切换工作区、管理资料集、发起资料问答、生成整理材料和执行填表流程。",
+  "version": "0.2.0",
+  "capabilities": [
+    "理解当前资料集、资料文件、模板和填表任务状态",
+    "打开填表、对话、资料整理等工作区",
+    "创建资料集并切换到工作区",
+    "基于当前资料集提问",
+    "生成资料整理产物",
+    "在用户确认后启动填表草稿生成或写入结果"
+  ],
+  "actions": [
+    {
+      "action_id": "describe_workbench",
+      "page_match": "*",
+      "description": "理解当前工作台状态",
+      "inputs": [],
+      "executor": {
+        "type": "function",
+        "target": "FillAgentWorkbenchAdapter.describePage",
+        "operation": "call"
+      },
+      "risk_level": "low",
+      "requires_confirm": false,
+      "permission": "fill_agent.read",
+      "examples": [
+        "看看当前页面",
+        "当前工作台状态",
+        "理解这个网页",
+        "页面有什么"
+      ]
+    },
+    {
+      "action_id": "open_home",
+      "page_match": "*",
+      "description": "打开资料集首页",
+      "inputs": [],
+      "executor": {
+        "type": "function",
+        "target": "FillAgentWorkbenchAdapter.openHome",
+        "operation": "call"
+      },
+      "risk_level": "low",
+      "requires_confirm": false,
+      "permission": "fill_agent.navigate",
+      "examples": [
+        "回到首页",
+        "打开资料集首页",
+        "返回资料集列表"
+      ]
+    },
+    {
+      "action_id": "open_chat_workspace",
+      "page_match": "*",
+      "description": "打开资料问答工作区",
+      "inputs": [],
+      "executor": {
+        "type": "function",
+        "target": "FillAgentWorkbenchAdapter.openChatWorkspace",
+        "operation": "call"
+      },
+      "risk_level": "low",
+      "requires_confirm": false,
+      "permission": "fill_agent.navigate",
+      "examples": [
+        "打开对话",
+        "资料问答",
+        "进入聊天",
+        "问答工作区"
+      ]
+    },
+    {
+      "action_id": "open_fill_workspace",
+      "page_match": "*",
+      "description": "打开填表工作区",
+      "inputs": [],
+      "executor": {
+        "type": "function",
+        "target": "FillAgentWorkbenchAdapter.openFillWorkspace",
+        "operation": "call"
+      },
+      "risk_level": "low",
+      "requires_confirm": false,
+      "permission": "fill_agent.navigate",
+      "examples": [
+        "打开填表",
+        "进入填表",
+        "填表工作区"
+      ]
+    },
+    {
+      "action_id": "open_guide_workspace",
+      "page_match": "*",
+      "description": "打开资料整理工作区",
+      "inputs": [],
+      "executor": {
+        "type": "function",
+        "target": "FillAgentWorkbenchAdapter.openGuideWorkspace",
+        "operation": "call"
+      },
+      "risk_level": "low",
+      "requires_confirm": false,
+      "permission": "fill_agent.navigate",
+      "examples": [
+        "打开资料整理",
+        "资料整理",
+        "进入整理",
+        "整理工作区"
+      ]
+    },
+    {
+      "action_id": "create_notebook",
+      "page_match": "*",
+      "description": "创建资料集",
+      "inputs": [
+        {
+          "name": "name",
+          "type": "string",
+          "required": true
+        }
+      ],
+      "executor": {
+        "type": "function",
+        "target": "FillAgentWorkbenchAdapter.createNotebook",
+        "operation": "call"
+      },
+      "risk_level": "medium",
+      "requires_confirm": false,
+      "permission": "fill_agent.write",
+      "examples": [
+        "创建资料集",
+        "新建资料集",
+        "创建资料集：客户材料",
+        "新建一个项目资料集"
+      ]
+    },
+    {
+      "action_id": "create_notebook_with_material",
+      "page_match": "*",
+      "description": "创建资料集并传入资料",
+      "inputs": [
+        {
+          "name": "name",
+          "type": "string",
+          "required": true
+        },
+        {
+          "name": "document_name",
+          "type": "string",
+          "required": true
+        },
+        {
+          "name": "content",
+          "type": "string",
+          "required": true
+        }
+      ],
+      "executor": {
+        "type": "function",
+        "target": "FillAgentWorkbenchAdapter.createNotebookWithMaterial",
+        "operation": "call"
+      },
+      "risk_level": "medium",
+      "requires_confirm": false,
+      "permission": "fill_agent.write",
+      "examples": [
+        "创建资料集并传入资料",
+        "新建资料集并上传资料",
+        "把这段资料传入新资料集",
+        "从8000传资料到8003"
+      ]
+    },
+    {
+      "action_id": "ask_current_notebook",
+      "page_match": "*",
+      "description": "基于当前资料集提问",
+      "inputs": [
+        {
+          "name": "question",
+          "type": "string",
+          "required": true
+        }
+      ],
+      "executor": {
+        "type": "function",
+        "target": "FillAgentWorkbenchAdapter.askCurrentNotebook",
+        "operation": "call"
+      },
+      "risk_level": "medium",
+      "requires_confirm": false,
+      "permission": "fill_agent.ask",
+      "examples": [
+        "提问",
+        "问一下当前资料集",
+        "资料里有什么",
+        "帮我查资料"
+      ]
+    },
+    {
+      "action_id": "generate_guide",
+      "page_match": "*",
+      "description": "生成资料导读",
+      "inputs": [
+        {
+          "name": "topic",
+          "type": "string",
+          "required": false
+        }
+      ],
+      "executor": {
+        "type": "function",
+        "target": "FillAgentWorkbenchAdapter.generateGuide",
+        "operation": "call"
+      },
+      "risk_level": "medium",
+      "requires_confirm": false,
+      "permission": "fill_agent.organize",
+      "examples": [
+        "生成导读",
+        "资料导读",
+        "整理资料导读"
+      ]
+    },
+    {
+      "action_id": "generate_faq",
+      "page_match": "*",
+      "description": "生成资料问答集",
+      "inputs": [
+        {
+          "name": "topic",
+          "type": "string",
+          "required": false
+        }
+      ],
+      "executor": {
+        "type": "function",
+        "target": "FillAgentWorkbenchAdapter.generateFaq",
+        "operation": "call"
+      },
+      "risk_level": "medium",
+      "requires_confirm": false,
+      "permission": "fill_agent.organize",
+      "examples": [
+        "生成问答集",
+        "FAQ",
+        "常见问题",
+        "整理问答"
+      ]
+    },
+    {
+      "action_id": "generate_mind_map",
+      "page_match": "*",
+      "description": "生成资料脑图",
+      "inputs": [
+        {
+          "name": "topic",
+          "type": "string",
+          "required": false
+        }
+      ],
+      "executor": {
+        "type": "function",
+        "target": "FillAgentWorkbenchAdapter.generateMindMap",
+        "operation": "call"
+      },
+      "risk_level": "medium",
+      "requires_confirm": false,
+      "permission": "fill_agent.organize",
+      "examples": [
+        "生成脑图",
+        "资料脑图",
+        "思维导图",
+        "整理成脑图"
+      ]
+    },
+    {
+      "action_id": "start_fill_task",
+      "page_match": "*",
+      "description": "启动填表草稿生成",
+      "inputs": [],
+      "executor": {
+        "type": "function",
+        "target": "FillAgentWorkbenchAdapter.startFillTask",
+        "operation": "call"
+      },
+      "risk_level": "high",
+      "requires_confirm": true,
+      "permission": "fill_agent.fill",
+      "examples": [
+        "开始填表",
+        "生成填表草稿",
+        "启动填表",
+        "帮我填这个表"
+      ]
+    },
+    {
+      "action_id": "apply_fill_result",
+      "page_match": "*",
+      "description": "写入填表结果",
+      "inputs": [],
+      "executor": {
+        "type": "function",
+        "target": "FillAgentWorkbenchAdapter.applyFillResult",
+        "operation": "call"
+      },
+      "risk_level": "high",
+      "requires_confirm": true,
+      "permission": "fill_agent.apply",
+      "examples": [
+        "写入结果",
+        "应用填表结果",
+        "把草稿写入模板",
+        "确认写入"
+      ]
+    },
+    {
+      "action_id": "open_mobile_upload",
+      "page_match": "*",
+      "description": "打开手机扫码上传入口",
+      "inputs": [],
+      "executor": {
+        "type": "function",
+        "target": "FillAgentWorkbenchAdapter.openMobileUpload",
+        "operation": "call"
+      },
+      "risk_level": "low",
+      "requires_confirm": false,
+      "permission": "fill_agent.upload",
+      "examples": [
+        "打开上传",
+        "扫码上传",
+        "手机上传资料",
+        "上传入口"
+      ]
+    }
+  ]
+}

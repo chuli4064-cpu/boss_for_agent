@@ -1,0 +1,452 @@
+<!doctype html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>8000 自然语言调度台</title>
+    <style>
+      :root {
+        color-scheme: light;
+        font-family: "Microsoft YaHei", Arial, sans-serif;
+        background: #f4f6f8;
+        color: #1d2733;
+      }
+
+      * {
+        box-sizing: border-box;
+      }
+
+      body {
+        margin: 0;
+        min-height: 100vh;
+        display: grid;
+        place-items: start center;
+        padding: 32px 16px;
+      }
+
+      main {
+        width: min(960px, 100%);
+        display: grid;
+        gap: 16px;
+      }
+
+      section {
+        background: #fff;
+        border: 1px solid #d8e0e8;
+        border-radius: 8px;
+        padding: 20px;
+      }
+
+      h1 {
+        margin: 0 0 8px;
+        font-size: 24px;
+      }
+
+      p {
+        margin: 0;
+        color: #637083;
+        line-height: 1.6;
+      }
+
+      .muted {
+        color: #637083;
+        font-size: 14px;
+      }
+
+      form {
+        display: grid;
+        gap: 14px;
+      }
+
+      label {
+        display: grid;
+        gap: 6px;
+        font-weight: 600;
+      }
+
+      input,
+      textarea {
+        width: 100%;
+        border: 1px solid #c8d2dc;
+        border-radius: 6px;
+        padding: 10px 12px;
+        font: inherit;
+      }
+
+      textarea {
+        min-height: 220px;
+        resize: vertical;
+        line-height: 1.55;
+      }
+
+      #naturalCommand {
+        min-height: 160px;
+        font-size: 16px;
+      }
+
+      .grid {
+        display: grid;
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+        gap: 14px;
+      }
+
+      button {
+        width: fit-content;
+        border: 0;
+        border-radius: 6px;
+        background: #1769aa;
+        color: #fff;
+        padding: 10px 16px;
+        font: inherit;
+        font-weight: 700;
+        cursor: pointer;
+      }
+
+      button:disabled {
+        cursor: not-allowed;
+        opacity: 0.6;
+      }
+
+      .secondary {
+        background: #eef3f8;
+        color: #1d2733;
+        border: 1px solid #c8d2dc;
+      }
+
+      .actions {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 10px;
+        align-items: center;
+      }
+
+      details {
+        border: 1px solid #d8e0e8;
+        border-radius: 8px;
+        padding: 12px;
+      }
+
+      summary {
+        cursor: pointer;
+        font-weight: 700;
+      }
+
+      .parsed {
+        display: grid;
+        gap: 8px;
+        border: 1px solid #d8e0e8;
+        border-radius: 8px;
+        padding: 12px;
+        background: #f8fafc;
+      }
+
+      .parsed strong {
+        color: #1d2733;
+      }
+
+      pre {
+        margin: 0;
+        padding: 14px;
+        min-height: 140px;
+        overflow: auto;
+        border-radius: 6px;
+        background: #101923;
+        color: #d6e5f5;
+        line-height: 1.5;
+      }
+
+      @media (max-width: 720px) {
+        .grid {
+          grid-template-columns: 1fr;
+        }
+      }
+    </style>
+  </head>
+  <body>
+    <main>
+      <section>
+        <h1>用一句话把资料交给 8003 专员</h1>
+        <p>先确保 8080 已启动，8003 页面已打开并加载 adapter。你只需要说清楚资料集名称、文档名称和资料内容，8000 会请求 8080 派发任务，由 8003 页面用自己的登录态执行。</p>
+      </section>
+
+      <section>
+        <form id="transferForm">
+          <label>
+            你想让 8003 做什么
+            <textarea id="naturalCommand">帮我在 8003 新建一个资料集，资料集名称是 8000客户资料，文档名是 客户访谈.txt，资料内容是：客户A关注交付周期，客户B关注售后服务。</textarea>
+          </label>
+          <div class="actions">
+            <button id="submitButton" type="submit">按这句话执行</button>
+            <button id="parseButton" class="secondary" type="button">先识别信息</button>
+            <span class="muted">日常使用不需要在 PowerShell 输入任务参数。</span>
+          </div>
+          <div id="parsedPreview" class="parsed">等待识别自然语言指令。</div>
+
+          <details>
+            <summary>高级设置</summary>
+            <p class="muted">通常保持默认即可。这里用于本地调试不同端口或检查识别结果。</p>
+            <div class="grid">
+              <label>
+                8080 平台地址
+                <input id="backendUrl" value="http://127.0.0.1:8080" />
+              </label>
+              <label>
+                8003 目标地址
+                <input id="targetUrl" value="http://127.0.0.1:8003/" />
+              </label>
+            </div>
+            <div class="grid">
+              <label>
+                资料集名称
+                <input id="notebookName" value="8000客户资料" />
+              </label>
+              <label>
+                文档名称
+                <input id="documentName" value="客户访谈.txt" />
+              </label>
+            </div>
+            <label>
+              资料内容
+              <textarea id="content">客户A关注交付周期，客户B关注售后服务。</textarea>
+            </label>
+          </details>
+        </form>
+      </section>
+
+      <section>
+        <pre id="output">等待提交。</pre>
+      </section>
+    </main>
+
+    <script>
+      const permissions = [
+        "fill_agent.read",
+        "fill_agent.navigate",
+        "fill_agent.write",
+        "fill_agent.ask",
+        "fill_agent.organize",
+        "fill_agent.fill",
+        "fill_agent.apply",
+        "fill_agent.upload"
+      ];
+
+      const output = document.querySelector("#output");
+      const form = document.querySelector("#transferForm");
+      const button = document.querySelector("#submitButton");
+      const parseButton = document.querySelector("#parseButton");
+      const parsedPreview = document.querySelector("#parsedPreview");
+
+      function show(value) {
+        output.textContent = typeof value === "string" ? value : JSON.stringify(value, null, 2);
+      }
+
+      async function requestJson(method, url, body) {
+        const response = await fetch(url, {
+          method,
+          headers: {"Content-Type": "application/json"},
+          body: body ? JSON.stringify(body) : undefined
+        });
+        const text = await response.text();
+        const payload = text ? JSON.parse(text) : null;
+        if (!response.ok) {
+          throw new Error(payload?.error || payload?.detail || `${method} ${url} 失败`);
+        }
+        return payload;
+      }
+
+      async function waitRun(backendUrl, instanceId, runId) {
+        const deadline = Date.now() + 45000;
+        let latest = null;
+        while (Date.now() < deadline) {
+          const runs = await requestJson("GET", `${backendUrl}/api/task-runs?instance_id=${encodeURIComponent(instanceId)}`);
+          latest = runs.find((item) => item.run_id === runId);
+          if (latest && ["completed", "failed", "cancelled"].includes(latest.status)) {
+            return latest;
+          }
+          await new Promise((resolve) => setTimeout(resolve, 1200));
+        }
+        return latest || {status: "timeout"};
+      }
+
+      function trimValue(value) {
+        return String(value || "")
+          .replace(/^[\s"'“”‘’]+/, "")
+          .replace(/[\s"'“”‘’]+$/, "")
+          .replace(/[，。；;,]+$/, "")
+          .trim();
+      }
+
+      function trimContent(value) {
+        return String(value || "").replace(/^[\s"'“”‘’：:]+/, "").trim();
+      }
+
+      function safeFilenameBase(value) {
+        const base = trimValue(value || "8000传入资料").replace(/[\\/:*?"<>|]/g, "_");
+        return base || "8000传入资料";
+      }
+
+      function extractFirst(text, patterns) {
+        for (const pattern of patterns) {
+          const match = text.match(pattern);
+          if (match && match[1]) {
+            return trimValue(match[1]);
+          }
+        }
+        return "";
+      }
+
+      function extractContent(text) {
+        const patterns = [
+          /(?:资料内容|内容|正文|材料|要传入的资料|传入资料)(?:是|为|：|:)\s*([\s\S]+)$/i,
+          /(?:资料内容|内容|正文|材料|要传入的资料|传入资料)\s+([\s\S]+)$/i
+        ];
+        for (const pattern of patterns) {
+          const match = text.match(pattern);
+          if (match && match[1]) {
+            return trimContent(match[1]);
+          }
+        }
+        const colonIndex = Math.max(text.lastIndexOf("："), text.lastIndexOf(":"));
+        if (colonIndex >= 0 && text.length - colonIndex > 8) {
+          return trimContent(text.slice(colonIndex + 1));
+        }
+        return "";
+      }
+
+      function parseCommand(text) {
+        const command = text.trim();
+        const notebookName = extractFirst(command, [
+          /资料集(?:名称|名字|名)?(?:叫|为|是|：|:)\s*([^，。；;\n]+)/,
+          /新建(?:一个)?资料集(?:，|,|\s)*(?:叫|名为|名称为|名称是)?\s*([^，。；;\n]+)/,
+          /创建(?:一个)?资料集(?:，|,|\s)*(?:叫|名为|名称为|名称是)?\s*([^，。；;\n]+)/
+        ]);
+        const documentName = extractFirst(command, [
+          /文档(?:名称|名字|名)?(?:叫|为|是|：|:)\s*([^，。；;\n]+)/,
+          /文件(?:名称|名字|名)?(?:叫|为|是|：|:)\s*([^，。；;\n]+)/
+        ]);
+        const content = extractContent(command);
+        const parsed = {
+          notebookName,
+          documentName: documentName || `${safeFilenameBase(notebookName)}.txt`,
+          content,
+          errors: []
+        };
+        if (!parsed.notebookName) {
+          parsed.errors.push("没有识别到资料集名称，请说明“资料集名称是 ...”。");
+        }
+        if (!parsed.content) {
+          parsed.errors.push("没有识别到资料内容，请说明“资料内容是：...”。");
+        }
+        return parsed;
+      }
+
+      function syncRecognizedFields(parsed) {
+        document.querySelector("#notebookName").value = parsed.notebookName || "";
+        document.querySelector("#documentName").value = parsed.documentName || "";
+        document.querySelector("#content").value = parsed.content || "";
+      }
+
+      function renderParsed(parsed) {
+        parsedPreview.replaceChildren();
+        const title = document.createElement("strong");
+        if (parsed.errors.length > 0) {
+          title.textContent = "识别不完整";
+          const message = document.createElement("span");
+          message.textContent = parsed.errors.join(" ");
+          parsedPreview.append(title, message);
+          return;
+        }
+        title.textContent = "已识别到任务信息";
+        const notebook = document.createElement("span");
+        notebook.textContent = `资料集：${parsed.notebookName}`;
+        const documentName = document.createElement("span");
+        documentName.textContent = `文档：${parsed.documentName}`;
+        const content = document.createElement("span");
+        content.textContent = `资料内容：${parsed.content.slice(0, 120)}${parsed.content.length > 120 ? "..." : ""}`;
+        parsedPreview.append(title, notebook, documentName, content);
+      }
+
+      function recognizeCommand() {
+        const command = document.querySelector("#naturalCommand").value;
+        const parsed = parseCommand(command);
+        syncRecognizedFields(parsed);
+        renderParsed(parsed);
+        return parsed;
+      }
+
+      parseButton.addEventListener("click", () => {
+        recognizeCommand();
+      });
+
+      recognizeCommand();
+
+      form.addEventListener("submit", async (event) => {
+        event.preventDefault();
+        button.disabled = true;
+        try {
+          const command = document.querySelector("#naturalCommand").value.trim();
+          if (!command) {
+            throw new Error("请先输入一句你想让 8003 完成的任务。");
+          }
+          const parsed = recognizeCommand();
+          if (parsed.errors.length > 0) {
+            throw new Error(parsed.errors.join(" "));
+          }
+          const backendUrl = document.querySelector("#backendUrl").value.trim().replace(/\/$/, "");
+          const targetUrl = document.querySelector("#targetUrl").value.trim();
+          const notebookName = parsed.notebookName;
+          const documentName = parsed.documentName;
+          const content = parsed.content;
+          if (!backendUrl || !targetUrl || !notebookName || !documentName || !content) {
+            throw new Error("请填写平台地址、目标地址、资料集名称、文档名称和资料内容。");
+          }
+
+          show("正在创建 8003 网站专员实例...");
+          const instance = await requestJson("POST", `${backendUrl}/api/agent-instances`, {
+            site_id: "fill-agent-workbench",
+            operator: "demo-user",
+            control_mode: "sdk",
+            current_page: "/"
+          });
+
+          show("正在派发创建资料集并传入资料任务...");
+          const run = await requestJson("POST", `${backendUrl}/api/agent-instances/${instance.instance_id}/tasks`, {
+            objective: `创建资料集并传入资料。用户原话：${command}`,
+            user_id: "demo-user",
+            page_context: {
+              url: targetUrl,
+              title: "资料源智能工作台",
+              path: "/",
+              visible_fields: {
+                name: notebookName,
+                document_name: documentName,
+                content
+              },
+              permissions
+            }
+          });
+
+          show("等待 8003 页面领取命令并回传结果...");
+          const latest = await waitRun(backendUrl, instance.instance_id, run.run_id);
+          show({
+            human_command: command,
+            recognized_input: {
+              name: notebookName,
+              document_name: documentName,
+              content
+            },
+            instance_id: instance.instance_id,
+            run_id: run.run_id,
+            status: latest.status,
+            action_id: latest.result?.action?.action_id,
+            execution_result: latest.result?.execution_result || {}
+          });
+        } catch (error) {
+          show(`失败：${error.message || error}`);
+        } finally {
+          button.disabled = false;
+        }
+      });
+    </script>
+  </body>
+</html>
